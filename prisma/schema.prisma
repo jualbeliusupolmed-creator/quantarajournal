@@ -1,0 +1,187 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model JournalSetting {
+  id                    Int      @id @default(autoincrement())
+  journalName           String   @default("Quantara Journal")
+  journalAbbrev         String?
+  journalTagline        String?
+  issnOnline            String?
+  issnPrint             String?
+  publisher             String?
+  website               String?
+  email                 String?
+  about                 String?
+  scope                 String?
+  logo                  String?
+  favicon               String?
+  primaryColor          String   @default("#059669")
+  footerNote            String?
+  accreditationRank     String?
+  accreditationNumber   String?
+  accreditationYear     String?
+  doiPrefix             String?
+  apcAmount             Float    @default(0)
+  apcCurrency           String   @default("IDR")
+  apcWaiverAvailable    Boolean  @default(false)
+  companyTagline        String?
+  companyAddress        String?
+  companyPhone          String?
+  companyNpwp           String?
+  bankName              String?
+  bankAccountName       String?
+  bankAccountNumber     String?
+  invoiceNotes          String?
+  invoiceTerms          String?
+  qrisImage             String?
+  submissionMaxFileMb   Int      @default(10)
+  submissionAllowedFormats String @default("doc,docx,pdf")
+  submissionMaxPages    Int      @default(30)
+  reviewMinDays         Int      @default(14)
+  reviewMaxDays         Int      @default(60)
+  supportWhatsapp       String?
+  supportEmail          String?
+  officeHours           String?
+  socialInstagram       String?
+  socialTwitter         String?
+  socialFacebook        String?
+  socialLinkedin        String?
+  socialYoutube         String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reviews   Review[]
+}
+
+model Issue {
+  id          Int       @id @default(autoincrement())
+  volume      Int
+  number      Int
+  year        Int
+  title       String?
+  description String?
+  publishedAt DateTime?
+  status      String    @default("draft")
+  coverImage  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  submissions Submission[]
+}
+
+model Submission {
+  id                 Int       @id @default(autoincrement())
+  articleTitle       String
+  authorNames        String
+  institution        String
+  email              String
+  phoneNumber        String
+  password           String
+  uploadedFiles      String?
+  abstractId         String?
+  abstractEn         String?
+  keywordsId         String?
+  keywordsEn         String?
+  status             String    @default("submitted")
+  progressStatus     String    @default("belum_selesai")
+  progressNotes      String?
+  progressPercentage Int       @default(0)
+  trackingToken      String    @unique
+  signatureData      String?
+  adminNotes         String?
+  authorNotes        String?
+  apcAmount          Float     @default(0)
+  apcStatus          String    @default("unpaid")
+  submittedAt        DateTime? @default(now())
+  issueId            Int?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  issue     Issue?             @relation(fields: [issueId], references: [id])
+  invoices  SubmissionInvoice[]
+  reports   SubmissionReport[]
+  messages  SubmissionMessage[]
+  assets    SubmissionAsset[]
+  reviews   Review[]
+}
+
+model Review {
+  id                Int       @id @default(autoincrement())
+  submissionId      Int
+  reviewerId        Int
+  assignedById      Int?
+  dueDate           DateTime?
+  completedAt       DateTime?
+  recommendation    String?
+  commentsToAuthor  String?
+  commentsToEditor  String?
+  status            String    @default("pending")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer   User       @relation(fields: [reviewerId], references: [id])
+}
+
+model SubmissionReport {
+  id           Int        @id @default(autoincrement())
+  submissionId Int
+  reportText   String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model SubmissionMessage {
+  id           Int        @id @default(autoincrement())
+  submissionId Int
+  sender       String
+  message      String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model SubmissionAsset {
+  id           Int        @id @default(autoincrement())
+  submissionId Int
+  filePath     String
+  fileName     String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model SubmissionInvoice {
+  id            Int       @id @default(autoincrement())
+  submissionId  Int
+  invoiceNumber String    @unique
+  amount        Float
+  status        String    @default("unpaid")
+  dueDate       DateTime?
+  filePath      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
